@@ -151,10 +151,10 @@ Known project-instruction adapters provide an additional loading route:
 
 | Agent | Loading instruction destination |
 | --- | --- |
-| `codex` | `AGENTS.md` |
-| `claude-code` | `CLAUDE.md` |
+| `codex`, `antigravity`, `antigravity-cli`, `cline`, `opencode`, `roo` | `AGENTS.md` |
+| `claude-code` | `CLAUDE.md` with a native import |
 | `cursor` | `.cursor/rules/senior-engineering.mdc` with `alwaysApply: true` |
-| `gemini-cli` | `GEMINI.md` |
+| `gemini-cli` | `GEMINI.md` with a native import |
 | `github-copilot` | `.github/copilot-instructions.md` |
 
 For other registered agents and `universal`, the installer adds the portable root `AGENTS.md` reference alongside the native skill. These agents may discover the skill without automatically reading `AGENTS.md`; ask them to use `senior-engineering-framework` when needed. `custom` copies the framework and adds `AGENTS.md`, then reports that you must configure the unlisted agent to read `.ai/AGENTS.md` manually. No proprietary configuration file is guessed for an unknown client.
@@ -163,7 +163,7 @@ To install activation files for every registered target at once, use `--agent '*
 
 The installer copies skills, knowledge, prompts, instructions, rules, standards, workflows, checklists, templates, glossary, adapters, examples, and documentation into `.ai/`. It includes root framework instructions and version information. Distribution excludes development tooling, dependencies, Git metadata, private-key and environment files, and generated template artifacts. It leaves app dependencies, package manifests and CI activation to the consuming project.
 
-Existing agent instructions keep their contents; one marked loading block is appended. The block gives existing project instructions precedence and asks the agent to load only relevant guidance. Identical reruns add no duplicate block. Existing different `.ai` files, edited/incomplete managed blocks, non-UTF-8 instruction files, symlink destinations, and overlapping source/destination paths cause a failure before writes. The dedicated Cursor rule refuses an unrelated existing file of the same name.
+The installer appends one marked block and gives existing project instructions precedence. Claude Code and Gemini CLI use `@./.ai/AGENTS.md` to load the framework entry directly. A rerun upgrades an exact legacy block to include the import if the framework files pass conflict checks. Surrounding instructions and line endings are preserved. Identical reruns add no duplicate block. Existing different `.ai` files, edited/incomplete managed blocks, non-UTF-8 instruction files, symlink destinations, and overlapping source/destination paths cause a failure before writes. The dedicated Cursor rule refuses an unrelated existing file of the same name.
 
 There is no force or automatic-update option: review and merge conflicting framework versions manually. Files are preflighted and loader replacements use temporary files, but the entire install is not a filesystem transaction. An I/O failure can leave additive `.ai` files; resolve the error and rerun. Avoid concurrent editing during installation. An install lock prevents concurrent instances of this installer; inspect any stale lock before removing it manually. Global installation applies only to skills mode.
 
@@ -179,7 +179,7 @@ Full mode registers the single native `senior-engineering-framework` entry. Run 
 
 Registry/path support is installation compatibility, not proof that all 79 applications or models follow the instructions. Tests exercise all registry destinations, shared-path deduplication, and safe reruns without launching those clients. An agent must support local skills or be configured to read the guidance. Cloud chatbots with no project file access require a separate upload/context integration; no local installer can force that support.
 
-For Claude Code, add the same instruction to the project's `CLAUDE.md`; see the [Claude Code adapter](adapters/claude-code/README.md). Other clients should use their corresponding guide under [adapters](adapters/). The framework is not restricted to clients that read a root `AGENTS.md` automatically.
+See the [adapter guides](adapters/) for each client's install command, startup files, and discovery checks. Client settings can affect startup loading. For example, Roo Code can disable root agent rules, and Gemini CLI can use a custom context filename.
 
 ## Skill format
 

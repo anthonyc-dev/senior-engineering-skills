@@ -11,9 +11,12 @@ import { getSupportedAgents } from 'skills';
 const packageRoot = fileURLToPath(new URL('../', import.meta.url));
 const directories = ['skills', 'knowledge', 'prompts', 'instructions', 'rules', 'standards', 'workflows', 'checklists', 'templates', 'glossary', 'adapters', 'examples', 'docs'];
 const loaders = {
-  codex: 'AGENTS.md', 'claude-code': 'CLAUDE.md', cursor: '.cursor/rules/senior-engineering.mdc',
+  antigravity: 'AGENTS.md', 'antigravity-cli': 'AGENTS.md', cline: 'AGENTS.md',
+  codex: 'AGENTS.md', opencode: 'AGENTS.md', roo: 'AGENTS.md',
+  'claude-code': 'CLAUDE.md', cursor: '.cursor/rules/senior-engineering.mdc',
   'gemini-cli': 'GEMINI.md', 'github-copilot': '.github/copilot-instructions.md',
 };
+const nativeImports = new Set(['CLAUDE.md', 'GEMINI.md']);
 const start = '<!-- senior-engineering-skills:start -->';
 const end = '<!-- senior-engineering-skills:end -->';
 const instruction = 'Read and follow project-root `.ai/AGENTS.md`. Existing project instructions take precedence. Load only task-relevant guidance.';
@@ -43,7 +46,15 @@ function loaderPath(agent) {
 
 export function frameworkAgents() {
   return [
-    ...registeredAgents.map(agent => ({ id: agent.id, name: agent.name, projectSkillsDir: agent.projectSkillsDir, instructionFile: loaderPath(agent.id), activation: 'native framework skill and project instructions' })),
+    ...registeredAgents.map(agent => {
+      const instructionFile = loaderPath(agent.id);
+      const activation = nativeImports.has(instructionFile)
+        ? 'native framework skill and project instruction import'
+        : Object.hasOwn(loaders, agent.id)
+          ? 'native framework skill and project instruction pointer'
+          : 'native framework skill and portable AGENTS.md pointer (startup support varies by client)';
+      return { id: agent.id, name: agent.name, projectSkillsDir: agent.projectSkillsDir, instructionFile, activation };
+    }),
     { id: 'custom', name: 'Custom agent / manual activation', projectSkillsDir: null, instructionFile: 'AGENTS.md', activation: 'manual: configure the agent to read project-root .ai/AGENTS.md' },
   ];
 }
@@ -114,18 +125,23 @@ function sourceFiles(source, path) {
   return files;
 }
 
-/** @param {Buffer | null} previous @param {boolean} cursor */
-function loaderContent(previous, cursor) {
+/** @param {Buffer | null} previous @param {string} file */
+function loaderContent(previous, file) {
   if (previous && !isUtf8(previous)) throw new Error('Existing instruction file must use UTF-8; convert it explicitly before installation.');
   const text = previous?.toString('utf8') ?? '';
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
-  const block = [start, instruction, end].join(eol);
+  const legacy = [start, instruction, end].join(eol);
+  const block = nativeImports.has(file)
+    ? [start, instruction, '', '@./.ai/AGENTS.md', end].join(eol)
+    : legacy;
   if (text.includes(start) || text.includes(end)) {
-    if (text.split(start).length !== 2 || text.split(end).length !== 2 || !text.includes(block)) {
-      throw new Error('Existing managed block was edited or is malformed; review it manually.');
+    if (text.split(start).length === 2 && text.split(end).length === 2) {
+      if (text.includes(block)) return previous;
+      if (text.includes(legacy)) return Buffer.from(text.replace(legacy, block));
     }
-    return previous;
+    throw new Error('Existing managed block was edited or is malformed; review it manually.');
   }
+  const cursor = file === loaders.cursor;
   if (cursor && previous) throw new Error('Cursor loader file already exists without our managed block; review conflict manually.');
   const header = cursor ? '---\ndescription: Load project engineering guidance\nalwaysApply: true\n---\n\n' : '';
   const prefix = previous ? text + (text.endsWith(eol) ? eol : eol + eol) : header;
@@ -162,7 +178,7 @@ function plan(options) {
     throw new Error(`Framework file conflict: ${ignorePath}`);
   }
   if (!previousIgnore?.equals(ignoreContent)) writes.push({ path: ignorePath, content: ignoreContent, previous: previousIgnore });
-  const instructionFiles = new Map(agents.map(agent => [loaderPath(agent), agent === 'cursor']));
+  const instructionFiles = new Set(agents.map(loaderPath));
   const skillDirectories = new Set(registeredAgents.filter(agent => agents.includes(agent.id)).map(agent => agent.projectSkillsDir));
   for (const directory of skillDirectories) {
     const path = resolve(target, directory, 'senior-engineering-framework/SKILL.md');
@@ -170,9 +186,9 @@ function plan(options) {
     if (previous && !previous.equals(bootstrap)) throw new Error(`Native framework skill conflict: ${path}. Merge manually; nothing was overwritten.`);
     if (!previous) writes.push({ path, content: bootstrap, previous });
   }
-  for (const [file, cursor] of instructionFiles) {
+  for (const file of instructionFiles) {
     const path = join(target, file);
-    const previous = existing(target, path), content = loaderContent(previous, cursor);
+    const previous = existing(target, path), content = loaderContent(previous, file);
     if (content && !content.equals(previous ?? Buffer.alloc(0))) writes.push({ path, content, previous });
   }
   const notes = agents.includes('custom') ? ['Custom agent requires manual activation: configure it to read project-root .ai/AGENTS.md; no native adapter is assumed.'] : [];

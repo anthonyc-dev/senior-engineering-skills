@@ -51,6 +51,54 @@ test('preserves existing project instructions and reruns without duplicate block
   assert.equal(again.filesToWrite.length, 0);
 });
 
+test('documented adapters install the expected startup files and native skill entries', t => {
+  const { source, target } = fixture(t);
+  const adapters = {
+    antigravity: ['AGENTS.md', '.agents/skills'],
+    'antigravity-cli': ['AGENTS.md', '.agents/skills'],
+    'claude-code': ['CLAUDE.md', '.claude/skills'],
+    cline: ['AGENTS.md', '.agents/skills'],
+    codex: ['AGENTS.md', '.agents/skills'],
+    cursor: ['.cursor/rules/senior-engineering.mdc', '.agents/skills'],
+    'gemini-cli': ['GEMINI.md', '.agents/skills'],
+    'github-copilot': ['.github/copilot-instructions.md', '.agents/skills'],
+    opencode: ['AGENTS.md', '.agents/skills'],
+    roo: ['AGENTS.md', '.roo/skills'],
+  };
+  for (const [id, [instructionFile, projectSkillsDir]] of Object.entries(adapters)) {
+    const project = join(target, id);
+    mkdirSync(project);
+    installFramework({ source, target: project, agents: [id] });
+    const adapter = frameworkAgents().find(agent => agent.id === id);
+    assert.equal(adapter.instructionFile, instructionFile, id);
+    assert.equal(adapter.projectSkillsDir, projectSkillsDir, id);
+    const instruction = readFileSync(join(project, instructionFile), 'utf8');
+    assert.match(instruction, /\.ai\/AGENTS\.md/, id);
+    if (id === 'cursor') assert.match(instruction, /^---\r?\n[\s\S]*?^alwaysApply: true$/m);
+    if (['claude-code', 'gemini-cli'].includes(id)) assert.match(instruction, /^@\.\/\.ai\/AGENTS\.md$/m);
+    assert.ok(existsSync(join(project, projectSkillsDir, 'senior-engineering-framework/SKILL.md')), id);
+  }
+});
+
+test('native imports upgrade exact legacy blocks while preserving surrounding instructions', t => {
+  const { source, target, write } = fixture(t);
+  const legacy = [
+    'Existing rule above.',
+    '<!-- senior-engineering-skills:start -->',
+    'Read and follow project-root `.ai/AGENTS.md`. Existing project instructions take precedence. Load only task-relevant guidance.',
+    '<!-- senior-engineering-skills:end -->',
+    'Existing rule below.',
+    '',
+  ];
+  for (const file of ['CLAUDE.md', 'GEMINI.md']) write(join(target, file), legacy.join('\r\n'));
+  const options = { source, target, agents: ['claude-code', 'gemini-cli'] };
+  installFramework(options);
+  const updated = [...legacy];
+  updated.splice(3, 0, '', '@./.ai/AGENTS.md');
+  for (const file of ['CLAUDE.md', 'GEMINI.md']) assert.equal(readFileSync(join(target, file), 'utf8'), updated.join('\r\n'));
+  assert.deepEqual(installFramework(options).filesToWrite, []);
+});
+
 test('upgrades the generated ignore file for template outputs', t => {
   const { source, target, write } = fixture(t);
   const file = join(target, '.ai', '.gitignore');
