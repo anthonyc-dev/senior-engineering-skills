@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, toNamespacedPath } from 'node:path';
+import { dirname, join, toNamespacedPath } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { parseArgs } from 'node:util';
 
@@ -26,15 +26,18 @@ function inspectPath(path, isDirectory) {
   }
 }
 
-function database(scope, writable) {
-  const directory = join(homedir(), '.senior-engineering-memory');
+function databasePath(scope) {
+  const key = scope === 'project' ? `project:${realpathSync.native(process.cwd())}` : scope;
+  return join(homedir(), '.senior-engineering-memory', createHash('sha256').update(key).digest('hex') + '.sqlite');
+}
+
+function database(path, writable) {
+  const directory = dirname(path);
   if (writable) {
     try { mkdirSync(directory, { mode: 0o700 }); }
     catch (error) { if (error.code !== 'EEXIST') throw error; }
   } else if (!lstatSync(directory, { throwIfNoEntry: false })) return null;
   inspectPath(directory, true);
-  const key = scope === 'project' ? `project:${realpathSync.native(process.cwd())}` : scope;
-  const path = join(directory, createHash('sha256').update(key).digest('hex') + '.sqlite');
   if (writable) {
     try { closeSync(openSync(path, 'wx', 0o600)); }
     catch (error) { if (error.code !== 'EEXIST') throw error; }
@@ -216,10 +219,11 @@ async function main() {
     options: { scope: { type: 'string', default: 'project' }, verified: { type: 'boolean' }, confirm: { type: 'boolean' }, version: { type: 'string' }, document: { type: 'string', multiple: true } },
   });
   const [command, argument] = positionals;
-  const arity = new Map([['add', 1], ['update', 2], ['approve', 2], ['history', 2], ['search', 2], ['export', 1], ['restore', 1], ['delete', 2]]);
-  requireCondition(arity.get(command) === positionals.length, 'Usage: memory.mjs add|update|approve|history|search|export|restore|delete [id or query] [--scope project|global|shared:NAME] [--version n] [--verified] [--confirm] [--document path]');
+  const arity = new Map([['init', 1], ['add', 1], ['update', 2], ['approve', 2], ['history', 2], ['search', 2], ['export', 1], ['restore', 1], ['delete', 2]]);
+  requireCondition(arity.get(command) === positionals.length, 'Usage: memory.mjs init|add|update|approve|history|search|export|restore|delete [id or query] [--scope project|global|shared:NAME] [--version n] [--verified] [--confirm] [--document path]');
   const { scope, verified, confirm, version, document } = values;
   requireCondition(/^(?:project|global|shared:[a-z0-9][a-z0-9-]{0,49})$/.test(scope), 'Invalid memory scope.');
+  requireCondition(command !== 'init' || scope === 'project', 'init requires project scope.');
   requireCondition(!verified || command === 'approve', '--verified requires approve.');
   requireCondition(!document || command === 'search', '--document requires search.');
   requireCondition(command === 'approve' ? /^[1-9]\d*$/.test(version ?? '') && Number.isSafeInteger(Number(version)) : version === undefined, 'Use --version with the pending version when approving.');
@@ -231,10 +235,12 @@ async function main() {
   }
   const input = command === 'add' || command === 'update' ? validateEntry(await readInput(65536)) : undefined;
   const backup = command === 'restore' ? await readInput(backupLimit) : undefined;
-  const db = database(scope, !['search', 'history', 'export'].includes(command));
+  const path = databasePath(scope);
+  const db = database(path, !['search', 'history', 'export'].includes(command));
   try {
     let result;
-    if (command === 'search') {
+    if (command === 'init') result = { path };
+    else if (command === 'search') {
       const terms = searchTerms(argument);
       const memory = search(db, terms);
       result = document ? { memory, documents: searchDocuments(document, terms) } : memory;

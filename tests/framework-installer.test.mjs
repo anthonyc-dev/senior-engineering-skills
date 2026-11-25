@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -126,6 +127,30 @@ test('dry run reports intended files without writing anything', t => {
   assert.ok(result.filesToWrite.includes('GEMINI.md'));
   assert.ok(result.filesToWrite.includes('.github/copilot-instructions.md'));
   assert.deepEqual(readdirSync(target), []);
+});
+
+test('framework CLI creates and reports the target project memory database on install and rerun', t => {
+  const { root, target } = fixture(t);
+  const cli = fileURLToPath(new URL('../bin/senior-engineering-skills.mjs', import.meta.url));
+  const env = { ...process.env, [process.platform === 'win32' ? 'USERPROFILE' : 'HOME']: root };
+  const store = join(root, '.senior-engineering-memory');
+  const run = (...args) => {
+    const result = spawnSync(process.execPath, [cli, 'framework', '--agent', 'codex', '--target', target, ...args], { env, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout.split(/\r?\nFramework ready\./, 1)[0]);
+  };
+  run('--dry-run');
+  assert.equal(existsSync(store), false);
+  const { memoryFile } = run();
+  const scope = 'project:' + realpathSync.native(target);
+  assert.equal(memoryFile, join(store, createHash('sha256').update(scope).digest('hex') + '.sqlite'));
+  assert.equal(readFileSync(memoryFile).toString('ascii', 0, 16), 'SQLite format 3\0');
+  const original = readFileSync(memoryFile);
+  assert.deepEqual(run().filesToWrite, []);
+  assert.deepEqual(readFileSync(memoryFile), original);
+  rmSync(memoryFile);
+  assert.equal(run().memoryFile, memoryFile);
+  assert.ok(existsSync(memoryFile));
 });
 
 test('unsupported agents, overlapping source, and non-file loaders are rejected', t => {

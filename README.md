@@ -147,6 +147,8 @@ npx --yes github:anthonyc-dev/senior-engineering-skills framework --agent custom
 
 Use `--target "<existing-project-directory>"` to choose a different project. Every registered target receives a native `senior-engineering-framework` skill in its project skill directory. The location comes from the existing pinned `skills` registry rather than a separate copied list. Shared paths are written once. The native skill tells the agent to read project-root `.ai/AGENTS.md` and then load relevant resources; it depends on the accompanying full framework.
 
+Full installation also creates the target project's empty SQLite memory database under `~/.senior-engineering-memory` and reports the exact path as `memoryFile`. Reruns reuse the file. `--dry-run` performs no writes. For an existing or manual setup, run `node .ai/skills/engineering-memory/scripts/memory.mjs init` from the project root. See the [memory operations guide](skills/engineering-memory/references/operations.md).
+
 Known project-instruction adapters provide an additional loading route:
 
 | Agent | Loading instruction destination |

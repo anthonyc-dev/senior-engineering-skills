@@ -233,7 +233,7 @@ function help() {
   console.log(`Usage: senior-engineering-skills <framework|skills|agents> [options]
 
 framework --agent <id> [--agent <id>] [--target <project>] [--dry-run]
-  Copy full guidance into .ai/ and append agent loader instructions.
+  Copy full guidance into .ai/, append agent loader instructions, and initialize local project memory.
   Supports ${registeredAgents.length} registry targets including Codex; use agents to list IDs.
   Use --agent universal for shared Agent Skills clients, '*' for all registry targets,
   or --agent custom for full files plus manual activation instructions.
@@ -268,8 +268,18 @@ function main() {
     agent: { type: 'string', multiple: true, short: 'a' }, target: { type: 'string', short: 't' }, 'dry-run': { type: 'boolean' },
   } });
   const result = installFramework({ agents: values.agent ?? [], target: values.target, dryRun: values['dry-run'] });
-  console.log(JSON.stringify(result, null, 2));
-  if (!result.dryRun) console.log('Framework ready. Review .ai/ and agent loader changes before committing.');
+  if (result.dryRun) {
+    console.log(JSON.stringify(result, null, 2));
+    return;
+  }
+  const helper = join(packageRoot, 'skills/engineering-memory/scripts/memory.mjs');
+  const child = spawnSync(process.execPath, [helper, 'init'], { cwd: result.target, encoding: 'utf8', windowsHide: true });
+  if (child.status !== 0) {
+    throw new Error(`Framework files installed. Local memory setup failed. Check local profile access and rerun the installer. ${child.error?.message ?? child.stderr.trim()}`);
+  }
+  const { path: memoryFile } = /** @type {{ path: string }} */ (JSON.parse(child.stdout));
+  console.log(JSON.stringify({ ...result, memoryFile }, null, 2));
+  console.log('Framework ready. Review .ai/ and agent loader changes before committing.');
 }
 
 if (process.argv[1] && realpathSync(resolve(process.argv[1])) === fileURLToPath(import.meta.url)) {

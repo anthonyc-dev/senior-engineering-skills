@@ -2,7 +2,10 @@
 
 Run from the consuming project root. Resolve the script relative to the installed skill directory. Examples use PowerShell 7+. For POSIX shells use a JSON pipe or input redirection. Keep entry JSON out of shell history and use UTF-8 input.
 
+Full framework installation initializes the local project database and prints its path. For an existing or manual setup, `init` creates the empty database if needed and prints its exact path. Run it from the project root to select the right scope.
+
 ```powershell
+node <memory-script> init
 Get-Content -Raw entry.json | node <memory-script> add
 node <memory-script> history <id>
 node <memory-script> approve <id> --version 1 --verified
