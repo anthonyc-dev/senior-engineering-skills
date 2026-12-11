@@ -1,0 +1,4 @@
+interface:
+  display_name: "Token-Efficient Communication"
+  short_description: "Terse caveman-style replies that cut output tokens"
+  default_prompt: "Use $token-efficient-communication to answer tersely while keeping full technical accuracy."

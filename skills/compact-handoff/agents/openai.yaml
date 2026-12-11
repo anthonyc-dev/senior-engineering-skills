@@ -1,0 +1,4 @@
+interface:
+  display_name: "Compact Handoff"
+  short_description: "Terse state-transfer note for a new agent or session"
+  default_prompt: "Use $compact-handoff to write a short handoff note covering goal, done, state, decisions, next steps, and risks."

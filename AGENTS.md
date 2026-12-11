@@ -90,6 +90,8 @@ Every implementation response must end with the Task Completion Report sections 
 ### Communication
 
 - `skills/adaptive-emoji-communication/SKILL.md`
+- `skills/token-efficient-communication/SKILL.md`
+- `skills/compact-handoff/SKILL.md`
 
 ### Mobile
 
