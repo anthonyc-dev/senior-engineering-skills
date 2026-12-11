@@ -56,7 +56,7 @@ Each linked directory contains an installable `SKILL.md`. See [installation and 
 | [git](git/SKILL.md) | Git inspection, history, branches, conflicts, and recovery |
 | [github](github/SKILL.md) | Repositories, issues, pull requests, checks, and releases |
 | [adaptive-emoji-communication](adaptive-emoji-communication/SKILL.md) | Restrained, tone-aware emoji use unless plain or formal text is requested |
-| [token-efficient-communication](token-efficient-communication/SKILL.md) | Opt-in terse caveman-style replies that cut output tokens |
+| [token-efficient-communication](token-efficient-communication/SKILL.md) | Default terse caveman-style replies that cut output tokens |
 | [compact-handoff](compact-handoff/SKILL.md) | Short state-transfer notes for new sessions and subagents |
 | [flutter](flutter/SKILL.md) | Flutter architecture, widgets, routing, security, and testing |
 

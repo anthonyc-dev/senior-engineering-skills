@@ -5,7 +5,7 @@ Use this file as the entry point for every agent working in a project that inclu
 ## Loading protocol
 
 1. Read `instructions/base.md` and `instructions/communication.md`.
-2. For user-facing responses, load `skills/adaptive-emoji-communication/SKILL.md` unless the user requests plain or formal text.
+2. For user-facing responses, load `skills/token-efficient-communication/SKILL.md` and reply terse by default; the user opts out with "normal mode" or "stop caveman". Load `skills/adaptive-emoji-communication/SKILL.md` only in normal mode, unless the user requests plain or formal text.
 3. Read every filename under `skills/*/SKILL.md` to discover available capabilities.
 4. Load the complete `SKILL.md` only when its YAML description matches the task or the user names it.
 5. Load linked skill references only when the selected skill directs you to them.

@@ -1,11 +1,11 @@
 ---
 name: token-efficient-communication
-description: Cut output token use with terse, caveman-style prose that keeps full technical accuracy. Use when the user asks for caveman, brief, terse, low-token, or token-efficient responses, or invokes /caveman. Do not use for security warnings, irreversible-action confirmations, or when the user asks for clarification.
+description: Default terse, caveman-style prose that cuts output tokens while keeping full technical accuracy. Use for user-facing replies unless the user says normal mode or stop caveman. Do not use for security warnings, irreversible-action confirmations, or when the user asks for clarification.
 ---
 
 # Token-efficient communication
 
-Compress the prose, never the substance. Opt-in: applies only when the user requests it, and stays on until they say "stop caveman" or "normal mode".
+Compress the prose, never the substance. Default style for user-facing replies; stays on until they say "stop caveman" or "normal mode".
 
 ## Rules
 
